@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>泡泡马特扭蛋机</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+      color: #533145;
+      background:
+        radial-gradient(circle at 20% 15%, rgba(255, 255, 255, 0.9), transparent 22%),
+        radial-gradient(circle at 78% 18%, rgba(255, 225, 240, 0.9), transparent 20%),
+        linear-gradient(135deg, #ffe5f1 0%, #f9d7ff 45%, #d9f3ff 100%);
+    }
+
+    .sparkle {
+      position: fixed;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.9);
+      box-shadow: 0 0 18px rgba(255, 255, 255, 0.9);
+      animation: floatSparkle 6s infinite ease-in-out;
+      pointer-events: none;
+    }
+
+    .sparkle:nth-child(1) { left: 8%; top: 18%; animation-delay: 0s; }
+    .sparkle:nth-child(2) { left: 15%; top: 75%; animation-delay: 1s; }
+    .sparkle:nth-child(3) { left: 86%; top: 16%; animation-delay: 1.8s; }
+    .sparkle:nth-child(4) { left: 77%; top: 78%; animation-delay: 0.8s; }
+    .sparkle:nth-child(5) { left: 50%; top: 9%; animation-delay: 2.4s; }
+
+    @keyframes floatSparkle {
+      0%, 100% { transform: translateY(0) scale(1); opacity: 0.4; }
+      50% { transform: translateY(-22px) scale(1.8); opacity: 1; }
+    }
+
+    .game {
+      width: min(94vw, 480px);
+      padding: 24px 18px 18px;
+      text-align: center;
+      position: relative;
+      z-index: 1;
+    }
+
+    h1 {
+      margin-bottom: 6px;
+      font-size: clamp(30px, 8vw, 46px);
+      letter-spacing: 2px;
+      color: #ff5d9e;
+      text-shadow: 0 5px 0 #fff, 0 8px 18px rgba(245, 83, 151, 0.28);
+    }
+
+    .subtitle {
+      margin-bottom: 22px;
+      font-size: 15px;
+      color: #8d6078;
+    }
+
+    .machine-wrap {
+      position: relative;
+      height: 520px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+    }
+
+    .machine {
+      position: relative;
+      width: 330px;
+      height: 480px;
+      transform-origin: 50% 80%;
+      filter: drop-shadow(0 22px 25px rgba(129, 67, 109, 0.22));
+    }
+
+    .machine.shake {
+      animation: machineShake 0.9s ease-in-out;
+    }
+
+    @keyframes machineShake {
+      0%, 100% { transform: rotate(0deg); }
+      15% { transform: rotate(-2.5deg) translateX(-5px); }
+      30% { transform: rotate(2.5deg) translateX(5px); }
+      45% { transform: rotate(-2deg) translateX(-4px); }
+      60% { transform: rotate(2deg) translateX(4px); }
+      75% { transform: rotate(-1deg); }
+    }
+
+    .dome {
+      position: absolute;
+      left: 35px;
+      top: 10px;
+      width: 260px;
+      height: 250px;
+      border: 12px solid #ff78ae;
+      border-radius: 50% 50% 42% 42%;
+      background:
+        radial-gradient(circle at 32% 22%, rgba(255, 255, 255, 0.95) 0 16px, transparent 17px),
+        radial-gradient(circle at 62% 55%, #ffd36f 0 22px, transparent 23px),
+        radial-gradient(circle at 35% 62%, #88defc 0 24px, transparent 25px),
+        radial-gradient(circle at 72% 34%, #c99cff 0 22px, transparent 23px),
+        radial-gradient(circle at 48% 34%, #ff97c8 0 26px, transparent 27px),
+        rgba(255, 255, 255, 0.48);
+      box-shadow: inset 0 0 0 7px rgba(255, 255, 255, 0.45);
+      overflow: hidden;
+    }
+
+    .dome::after {
+      content: "";
+      position: absolute;
+      left: 30px;
+      top: 22px;
+      width: 62px;
+      height: 150px;
+      border-radius: 50%;
+      background: linear-gradient(90deg, rgba(255, 255, 255, 0.72), transparent);
+      transform: rotate(26deg);
+    }
+
+    .body {
+      position: absolute;
+      left: 28px;
+      top: 205px;
+      width: 274px;
+      height: 235px;
+      border-radius: 34px 34px 42px 42px;
+      background: linear-gradient(180deg, #ff7caf, #ff4f95);
+      border: 10px solid #fff2f7;
+      box-shadow: inset 0 -14px 0 rgba(189, 39, 108, 0.14);
+    }
+
+    .brand {
+      position: absolute;
+      left: 50%;
+      top: 22px;
+      transform: translateX(-50%);
+      width: 190px;
+      padding: 10px 12px;
+      border-radius: 18px;
+      background: #fff;
+      color: #ff5d9e;
+      font-size: 20px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      box-shadow: 0 7px 0 rgba(166, 40, 102, 0.12);
+    }
+
+    .panel {
+      position: absolute;
+      left: 33px;
+      bottom: 40px;
+      width: 208px;
+      height: 118px;
+      border-radius: 28px;
+      background: #fff8fc;
+      border: 8px solid #ffd0e3;
+    }
+
+    .coin-slot {
+      position: absolute;
+      left: 28px;
+      top: 26px;
+      width: 68px;
+      height: 16px;
+      border-radius: 99px;
+      background: #66314b;
+      box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.28);
+    }
+
+    .exit {
+      position: absolute;
+      left: 31px;
+      bottom: 18px;
+      width: 148px;
+      height: 38px;
+      border-radius: 8px 8px 24px 24px;
+      background: linear-gradient(180deg, #65364f, #3a1d2e);
+      box-shadow: inset 0 8px 0 rgba(255, 255, 255, 0.12);
+    }
+
+    .handle {
+      position: absolute;
+      right: 34px;
+      bottom: 75px;
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #fff 0 19px, #ffd36f 20px 32px);
+      border: 7px solid #fff5da;
+      box-shadow: 0 8px 0 rgba(146, 88, 37, 0.18);
+      cursor: pointer;
+      transition: transform 0.18s;
+    }
+
+    .handle::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 12px;
+      height: 50px;
+      border-radius: 99px;
+      background: #ff8bbb;
+      transform: translate(-50%, -50%) rotate(35deg);
+      transform-origin: center;
+    }
+
+    .handle.spin {
+      animation: handleSpin 0.9s cubic-bezier(.2,.8,.25,1);
+    }
+
+    @keyframes handleSpin {
+      to { transform: rotate(720deg); }
+    }
+
+    .base {
+      position: absolute;
+      left: 15px;
+      bottom: 0;
+      width: 300px;
+      height: 65px;
+      border-radius: 32px 32px 20px 20px;
+      background: linear-gradient(180deg, #ffb9d4, #ff83b5);
+      border: 9px solid #fff2f7;
+    }
+
+    .draw-button {
+      margin-top: 18px;
+      padding: 15px 34px;
+      border: 0;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #ffcf5a, #ff82b7);
+      color: white;
+      font-size: 20px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      box-shadow: 0 12px 0 #d5538d, 0 18px 26px rgba(198, 69, 129, 0.25);
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+
+    .draw-button:hover {
+      transform: translateY(-2px);
+    }
+
+    .draw-button:active {
+      transform: translateY(7px);
+      box-shadow: 0 5px 0 #d5538d, 0 10px 18px rgba(198, 69, 129, 0.25);
+    }
+
+    .draw-button:disabled {
+      opacity: 0.7;
+      cursor: wait;
+    }
+
+    .egg {
+      position: absolute;
+      left: 50%;
+      top: 352px;
+      width: 92px;
+      height: 108px;
+      transform: translateX(-50%) scale(0);
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    .egg.drop {
+      animation: eggDrop 0.85s ease-out forwards;
+    }
+
+    @keyframes eggDrop {
+      0% { transform: translate(-50%, -60px) scale(0.3) rotate(-18deg); opacity: 0; }
+      55% { transform: translate(-50%, 105px) scale(1) rotate(14deg); opacity: 1; }
+      75% { transform: translate(-50%, 80px) scale(1.05) rotate(-8deg); }
+      100% { transform: translate(-50%, 96px) scale(1) rotate(0deg); opacity: 1; }
+    }
+
+    .egg-half {
+      position: absolute;
+      left: 0;
+      width: 92px;
+      height: 56px;
+      background: linear-gradient(135deg, #fff7fb, #ff8ec1);
+      border: 7px solid white;
+      box-shadow: 0 8px 18px rgba(188, 69, 128, 0.18);
+      transition: transform 0.7s ease, opacity 0.45s ease;
+    }
+
+    .egg-top {
+      top: 0;
+      border-radius: 52px 52px 16px 16px;
+    }
+
+    .egg-bottom {
+      bottom: 0;
+      border-radius: 16px 16px 52px 52px;
+      background: linear-gradient(135deg, #9ee7ff, #d9b3ff);
+    }
+
+    .egg.open .egg-top {
+      transform: translate(-34px, -42px) rotate(-34deg);
+      opacity: 0.95;
+    }
+
+    .egg.open .egg-bottom {
+      transform: translate(36px, 40px) rotate(28deg);
+      opacity: 0.95;
+    }
+
+    .result {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      background: rgba(255, 224, 240, 0.38);
+      backdrop-filter: blur(8px);
+      opacity: 0;
+      visibility: hidden;
+      transition: 0.35s ease;
+      z-index: 10;
+    }
+
+    .result.show {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .card {
+      width: min(92vw, 380px);
+      padding: 22px;
+      border-radius: 34px;
+      background: rgba(255, 255, 255, 0.94);
+      box-shadow: 0 26px 70px rgba(115, 54, 103, 0.24);
+      border: 8px solid rgba(255, 255, 255, 0.72);
+      transform: translateY(20px) scale(0.95);
+      transition: 0.35s ease;
+    }
+
+    .result.show .card {
+      transform: translateY(0) scale(1);
+    }
+
+    .card h2 {
+      margin-bottom: 12px;
+      color: #ff5d9e;
+      font-size: 28px;
+    }
+
+    .toy-frame {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      display: grid;
+      place-items: center;
+      padding: 14px;
+      border-radius: 26px;
+      background:
+        radial-gradient(circle at 25% 18%, rgba(255, 255, 255, 0.9), transparent 18%),
+        linear-gradient(135deg, #fff0f7, #e9f7ff);
+      border: 4px dashed #ffb5d4;
+      overflow: hidden;
+    }
+
+    .toy-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      filter: drop-shadow(0 14px 12px rgba(128, 54, 99, 0.2));
+      animation: prizePop 0.65s ease both;
+    }
+
+    @keyframes prizePop {
+      0% { transform: scale(0.2) rotate(-10deg); opacity: 0; }
+      70% { transform: scale(1.08) rotate(3deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+
+    .prize-name {
+      margin: 12px 0 16px;
+      font-size: 18px;
+      font-weight: 800;
+      color: #6e3f59;
+    }
+
+    .again {
+      padding: 12px 24px;
+      border: 0;
+      border-radius: 999px;
+      background: #ff6fa9;
+      color: white;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 8px 0 #d94c87;
+    }
+
+    .again:active {
+      transform: translateY(5px);
+      box-shadow: 0 3px 0 #d94c87;
+    }
+
+    .confetti {
+      position: fixed;
+      top: -20px;
+      width: 10px;
+      height: 16px;
+      border-radius: 3px;
+      z-index: 12;
+      animation: confettiFall 1.6s ease-in forwards;
+      pointer-events: none;
+    }
+
+    @keyframes confettiFall {
+      to {
+        transform: translateY(110vh) rotate(720deg);
+        opacity: 0;
+      }
+    }
+
+    @media (max-width: 420px) {
+      .machine-wrap {
+        height: 470px;
+      }
+
+      .machine {
+        transform: scale(0.9);
+      }
+
+      .machine.shake {
+        animation: machineShakeSmall 0.9s ease-in-out;
+      }
+
+      @keyframes machineShakeSmall {
+        0%, 100% { transform: scale(0.9) rotate(0deg); }
+        20% { transform: scale(0.9) rotate(-2.5deg) translateX(-5px); }
+        40% { transform: scale(0.9) rotate(2.5deg) translateX(5px); }
+        65% { transform: scale(0.9) rotate(-1.5deg); }
+      }
+    }
+  </style>
+</head>
+<body>
+  <span class="sparkle"></span>
+  <span class="sparkle"></span>
+  <span class="sparkle"></span>
+  <span class="sparkle"></span>
+  <span class="sparkle"></span>
+
+  <main class="game">
+    <h1>Molly 扭蛋机</h1>
+    <p class="subtitle">点击按钮，看看今天会抽到哪只 Molly</p>
+
+    <section class="machine-wrap" aria-label="扭蛋机游戏区域">
+      <div class="machine" id="machine">
+        <div class="dome"></div>
+        <div class="body">
+          <div class="brand">POP MART</div>
+          <div class="panel">
+            <div class="coin-slot"></div>
+            <div class="exit"></div>
+          </div>
+          <button class="handle" id="handle" aria-label="扭蛋机按钮"></button>
+        </div>
+        <div class="base"></div>
+      </div>
+
+      <div class="egg" id="egg" aria-hidden="true">
+        <div class="egg-half egg-top"></div>
+        <div class="egg-half egg-bottom"></div>
+      </div>
+    </section>
+
+    <button class="draw-button" id="drawButton">扭一下</button>
+  </main>
+
+  <section class="result" id="result">
+    <div class="card">
+      <h2>恭喜获得</h2>
+      <div class="toy-frame">
+        <img id="prizeImage" src="" alt="抽中的 Molly 图片" />
+      </div>
+      <p class="prize-name" id="prizeName">神秘 Molly</p>
+      <button class="again" id="againButton">再扭一次</button>
+    </div>
+  </section>
+
+  <script>
+    const prizes = [
+      { name: "Molly 1", image: "assets/molly1.png" },
+      { name: "Molly 2", image: "assets/molly2.png" },
+      { name: "Molly 3", image: "assets/molly3.png" },
+      { name: "Molly 4", image: "assets/molly4.png" }
+    ];
+
+    const machine = document.getElementById("machine");
+    const handle = document.getElementById("handle");
+    const egg = document.getElementById("egg");
+    const drawButton = document.getElementById("drawButton");
+    const result = document.getElementById("result");
+    const prizeImage = document.getElementById("prizeImage");
+    const prizeName = document.getElementById("prizeName");
+    const againButton = document.getElementById("againButton");
+
+    let isDrawing = false;
+
+    function pickPrize() {
+      const index = Math.floor(Math.random() * prizes.length);
+      return prizes[index];
+    }
+
+    function resetAnimation() {
+      machine.classList.remove("shake");
+      handle.classList.remove("spin");
+      egg.classList.remove("drop", "open");
+      void machine.offsetWidth;
+    }
+
+    function createConfetti() {
+      const colors = ["#ff6fa9", "#ffd15c", "#8ee7ff", "#b99cff", "#ffffff"];
+
+      for (let i = 0; i < 36; i++) {
+        const piece = document.createElement("span");
+        piece.className = "confetti";
+        piece.style.left = `${Math.random() * 100}vw`;
+        piece.style.background = colors[Math.floor(Math.random() * colors.length)];
+        piece.style.animationDelay = `${Math.random() * 0.35}s`;
+        piece.style.transform = `rotate(${Math.random() * 360}deg)`;
+        document.body.appendChild(piece);
+        setTimeout(() => piece.remove(), 1900);
+      }
+    }
+
+    function draw() {
+      if (isDrawing) return;
+
+      isDrawing = true;
+      drawButton.disabled = true;
+      result.classList.remove("show");
+      resetAnimation();
+
+      const prize = pickPrize();
+
+      machine.classList.add("shake");
+      handle.classList.add("spin");
+
+      setTimeout(() => {
+        egg.classList.add("drop");
+      }, 650);
+
+      setTimeout(() => {
+        egg.classList.add("open");
+      }, 1500);
+
+      setTimeout(() => {
+        prizeImage.src = prize.image;
+        prizeName.textContent = prize.name;
+        result.classList.add("show");
+        createConfetti();
+        isDrawing = false;
+        drawButton.disabled = false;
+      }, 2150);
+    }
+
+    drawButton.addEventListener("click", draw);
+    handle.addEventListener("click", draw);
+    againButton.addEventListener("click", () => {
+      result.classList.remove("show");
+      setTimeout(draw, 220);
+    });
+  </script>
+</body>
+</html>
